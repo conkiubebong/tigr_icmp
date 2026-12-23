@@ -22,7 +22,9 @@ Write-Host '== test_engine (daomai run)'
 Write-Host '== test_winping (windows-x64)'
 & $Daomai build tests/test_winping.tg --path $root --path $NetPath -o "$tmp\twp.exe"
 if ($LASTEXITCODE -ne 0) { $fail++ } else { & "$tmp\twp.exe"; if ($LASTEXITCODE -ne 0) { $fail++ } }
-if (-not $NoLinux -and (Get-Command wsl -ErrorAction SilentlyContinue)) {
+# The Linux steps need a WSL distribution; wsl.exe alone (as on CI runners) is not enough.
+if (-not $NoLinux) { if (Get-Command wsl -ErrorAction SilentlyContinue) { wsl -- true *> $null }; if (-not (Get-Command wsl -ErrorAction SilentlyContinue) -or $LASTEXITCODE -ne 0) { Write-Host 'SKIP  linux-x64 steps: no WSL distribution'; $NoLinux = $true } }
+if (-not $NoLinux) {
     $drive = $tmp.Substring(0, 1).ToLower(); $rest = $tmp.Substring(2).Replace('\', '/')
     foreach ($n in 'test_codec', 'test_engine') {
         Write-Host "== $n (linux-x64 in WSL)"
